@@ -1,0 +1,12 @@
+{
+  "proyecto": "Prisma · Analizador de código C",
+  "institucion": "Nombre de la institución",
+  "materia": "Compiladores",
+  "profesor": "Nombre del profesor",
+  "periodo": "Periodo escolar",
+  "integrantes": [
+    "Integrante 1",
+    "Integrante 2",
+    "Integrante 3"
+  ]
+}

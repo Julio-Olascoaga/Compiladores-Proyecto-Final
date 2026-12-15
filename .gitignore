@@ -1,0 +1,10 @@
+# Archivos que genera Python al ejecutar
+__pycache__/
+*.py[cod]
+
+# Archivos del sistema y de editores
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

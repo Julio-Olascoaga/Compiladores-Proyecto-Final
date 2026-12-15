@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prisma · Analizador de código C</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 29 27H3z' fill='%23161A33'/%3E%3Cpath d='M16 3 29 27H3z' fill='none' stroke='%237C4DDB' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/prisma.css">
+</head>
+<body>
+
+<header class="cabecera">
+  <a class="marca" href="#" id="ir-resumen" title="Ver el resumen del análisis">
+    <svg class="marca-prisma" viewBox="0 0 64 40" aria-hidden="true">
+      <line x1="0" y1="22" x2="22" y2="22" class="haz"/>
+      <path d="M22 4 40 36H4z" class="prisma-cuerpo"/>
+      <g class="rayos">
+        <line x1="34" y1="22" x2="64" y2="10" style="stroke:var(--f1)"/>
+        <line x1="34" y1="22" x2="64" y2="16" style="stroke:var(--f2)"/>
+        <line x1="34" y1="22" x2="64" y2="22" style="stroke:var(--f3)"/>
+        <line x1="34" y1="22" x2="64" y2="28" style="stroke:var(--f4)"/>
+        <line x1="34" y1="22" x2="64" y2="34" style="stroke:var(--f5)"/>
+      </g>
+    </svg>
+    <span class="marca-texto">
+      <span class="marca-nombre">Prisma</span>
+      <span class="marca-sub">Analizador de código C</span>
+    </span>
+  </a>
+
+  <div class="acciones">
+    <div class="menu" id="menu-ejemplos">
+      <button class="boton boton-sutil" id="boton-ejemplos" aria-haspopup="true" aria-expanded="false">
+        Ejemplos
+        <svg viewBox="0 0 12 12" class="flecha" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg>
+      </button>
+      <div class="menu-lista" role="menu" id="lista-ejemplos"></div>
+    </div>
+    <button class="boton boton-sutil" id="boton-abrir" title="Abrir un archivo .c (también puede arrastrarlo al editor)">Abrir archivo</button>
+    <input type="file" id="archivo" accept=".c,.h,.txt" hidden>
+    <button class="boton boton-sutil" id="boton-reporte" title="Descargar un reporte completo del análisis">Exportar reporte</button>
+    <button class="boton boton-sutil" id="boton-acerca">Acerca del proyecto</button>
+    <button class="boton boton-primario" id="boton-analizar" title="Analizar el programa (Ctrl + Enter)">
+      Analizar <kbd>Ctrl ⏎</kbd>
+    </button>
+  </div>
+</header>
+
+<nav class="espectro" id="espectro" aria-label="Fases del análisis">
+  <button class="fase fase-resumen activa" data-fase="resumen">
+    <span class="fase-nombre">Resumen</span>
+    <span class="fase-metrica" id="metrica-resumen">Sin analizar</span>
+  </button>
+  <button class="fase" data-fase="lexico" style="--c:var(--f1)">
+    <span class="fase-num">1</span>
+    <span class="fase-nombre"><span class="n-largo">Análisis léxico</span><span class="n-corto">Léxico</span></span>
+    <span class="fase-metrica">—</span>
+    <span class="fase-estado"></span>
+  </button>
+  <button class="fase" data-fase="sintactico" style="--c:var(--f2)">
+    <span class="fase-num">2</span>
+    <span class="fase-nombre"><span class="n-largo">Análisis sintáctico</span><span class="n-corto">Sintáctico</span></span>
+    <span class="fase-metrica">—</span>
+    <span class="fase-estado"></span>
+  </button>
+  <button class="fase" data-fase="semantico" style="--c:var(--f3)">
+    <span class="fase-num">3</span>
+    <span class="fase-nombre"><span class="n-largo">Análisis semántico</span><span class="n-corto">Semántico</span></span>
+    <span class="fase-metrica">—</span>
+    <span class="fase-estado"></span>
+  </button>
+  <button class="fase" data-fase="intermedio" style="--c:var(--f4)">
+    <span class="fase-num">4</span>
+    <span class="fase-nombre"><span class="n-largo">Código intermedio</span><span class="n-corto">Intermedio</span></span>
+    <span class="fase-metrica">—</span>
+    <span class="fase-estado"></span>
+  </button>
+  <button class="fase" data-fase="optimizacion" style="--c:var(--f5)">
+    <span class="fase-num">5</span>
+    <span class="fase-nombre"><span class="n-largo">Optimización</span><span class="n-corto">Optimización</span></span>
+    <span class="fase-metrica">—</span>
+    <span class="fase-estado"></span>
+  </button>
+</nav>
+
+<main class="area">
+  <section class="columna-fuente" aria-label="Código fuente">
+    <div class="barra-editor">
+      <span class="archivo-actual" id="archivo-actual">programa.c</span>
+      <label class="interruptor" title="Analizar automáticamente mientras escribe">
+        <input type="checkbox" id="en-vivo" checked>
+        <span>Análisis en vivo</span>
+      </label>
+    </div>
+    <div class="editor" id="editor"></div>
+
+    <div class="divisor" id="divisor" role="separator" aria-orientation="horizontal" title="Arrastre para cambiar el tamaño"></div>
+
+    <section class="diagnosticos" aria-label="Diagnósticos">
+      <header class="diagnosticos-cabecera">
+        <h2>Diagnósticos</h2>
+        <div class="filtros" id="filtros-diagnostico">
+          <button class="filtro activo" data-sev="todos">Todos <b id="cuenta-todos">0</b></button>
+          <button class="filtro" data-sev="error">Errores <b id="cuenta-error">0</b></button>
+          <button class="filtro" data-sev="advertencia">Advertencias <b id="cuenta-advertencia">0</b></button>
+          <button class="filtro" data-sev="nota">Notas <b id="cuenta-nota">0</b></button>
+        </div>
+      </header>
+      <ol class="lista-diagnosticos" id="lista-diagnosticos"></ol>
+    </section>
+  </section>
+
+  <section class="columna-resultados" id="resultados" aria-live="polite">
+    <div class="panel" data-panel="resumen"></div>
+    <div class="panel" data-panel="lexico" hidden></div>
+    <div class="panel" data-panel="sintactico" hidden></div>
+    <div class="panel" data-panel="semantico" hidden></div>
+    <div class="panel" data-panel="intermedio" hidden></div>
+    <div class="panel" data-panel="optimizacion" hidden></div>
+  </section>
+</main>
+
+<dialog class="dialogo" id="dialogo-acerca">
+  <form method="dialog">
+    <button class="cerrar" aria-label="Cerrar">×</button>
+  </form>
+  <div id="contenido-acerca"></div>
+</dialog>
+
+<div class="aviso-flotante" id="aviso" role="status" hidden></div>
+
+<script src="js/util.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/arbol.js"></script>
+<script src="js/grafo.js"></script>
+<script src="js/paneles.js"></script>
+<script src="js/reporte.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
